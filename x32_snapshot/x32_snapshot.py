@@ -2,7 +2,8 @@
 """Read-only snapshot of the Behringer X32 over OSC (UDP 10023).
 
 Queries the live console via /node and read-only info addresses (zero writes).
-Produces:
+Writes into snapshots/<YYYY-MM-DD>/ (or snapshots/<YYYY-MM-DD>_<HHMMSS>/
+when that date folder already exists):
   - x32_current_settings.scn : valid FW 4.0 scene save file
   - x32_desk_backup.dsk      : full console backup (scene + prefs + stat + headamp map)
   - x32_routing.rou          : FW 4.0 routing preset file
@@ -22,6 +23,15 @@ from typing import Any
 HOST = "10.1.10.81"
 PORT = 10023
 OUT_DIR = Path(__file__).resolve().parent
+SNAPSHOTS_DIR = OUT_DIR / "snapshots"
+
+
+def snapshot_dir(captured_at: datetime) -> Path:
+    """Dated folder for one capture; add a time suffix if the date is taken."""
+    day = SNAPSHOTS_DIR / captured_at.strftime("%Y-%m-%d")
+    if not day.exists():
+        return day
+    return SNAPSHOTS_DIR / captured_at.strftime("%Y-%m-%d_%H%M%S")
 
 XCARD_TYPES = {
     0: "None",
@@ -781,8 +791,9 @@ def main() -> int:
 
     xcard_toks = split_tokens(nodes.get("/-stat/xcardtype", ""))
     xcard_type = int(xcard_toks[1]) if len(xcard_toks) > 1 else None
+    captured_at = datetime.now(timezone.utc)
     meta = {
-        "captured_at_utc": datetime.now(timezone.utc).isoformat(),
+        "captured_at_utc": captured_at.isoformat(),
         "host": HOST,
         "port": PORT,
         "protocol": "OSC over UDP /node queries (read-only)",
@@ -817,23 +828,26 @@ def main() -> int:
 
     scene_label = f"{current_scene_idx:03d}:{current_scene_name}" if current_scene_idx is not None else "unknown"
     scene_note = f"Show={show_info['show_name']} Scene={scene_label} {meta['captured_at_utc']}"
-    (OUT_DIR / "x32_current_settings.scn").write_text(
+    out_dir = snapshot_dir(captured_at)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "x32_current_settings.scn").write_text(
         f'#4.0# "{current_scene_name or "LiveSnapshot"}" "{scene_note}" %000000000 1\n' + "\n".join(scene_lines) + "\n"
     )
-    (OUT_DIR / "x32_desk_backup.dsk").write_text(
+    (out_dir / "x32_desk_backup.dsk").write_text(
         f'#4.0# 0 "x32_desk_backup.dsk" 0 %000000000 1\n' + "\n".join(desk_lines) + "\n"
     )
-    (OUT_DIR / "x32_routing.rou").write_text(
+    (out_dir / "x32_routing.rou").write_text(
         f'#4.0# 0 "x32_routing.rou" 0 %0000000000000000 1\n' + "\n".join(routing_lines) + "\n"
     )
 
     summary = decode_summary(nodes, show_info)
-    (OUT_DIR / "x32_full_dump.json").write_text(
+    (out_dir / "x32_full_dump.json").write_text(
         json.dumps({"meta": meta, "summary": summary, "nodes": nodes}, indent=2, ensure_ascii=False) + "\n"
     )
-    (OUT_DIR / "x32_routing_report.md").write_text(render_report(meta, summary, nodes))
+    (out_dir / "x32_routing_report.md").write_text(render_report(meta, summary, nodes))
 
     print(
+        f"snapshot={out_dir.relative_to(OUT_DIR)} "
         f"requested={len(all_paths)} received={len(nodes)} missing={len(missing)} "
         f"scn_lines={len(scene_lines)} dsk_lines={len(desk_lines)} rou_lines={len(routing_lines)} "
         f"elapsed={meta['duration_s']}s"

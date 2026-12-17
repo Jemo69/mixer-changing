@@ -19,14 +19,21 @@ standard library.
 |---|---|
 | `x32_snapshot/x32_osc.py` | Read any node, write any single parameter |
 | `x32_snapshot/x32_set_card_routing.py` | Set the X-USB card output bank |
-| `x32_snapshot/x32_snapshot.py` | Full read-only snapshot: scene, backup, routing preset, JSON dump, routing report |
-| `x32_snapshot/x32_current_settings.scn` | Scene save of the original state |
-| `x32_snapshot/x32_desk_backup.dsk` | Full desk backup of the original state |
-| `x32_snapshot/x32_routing.rou` | Routing preset of the original state |
-| `x32_snapshot/x32_full_dump.json` | Raw dump of all 2178 OSC nodes |
-| `x32_snapshot/x32_routing_report.md` | Human-readable routing report |
+| `x32_snapshot/x32_snapshot.py` | Full read-only snapshot, writes a dated folder under `x32_snapshot/snapshots/` |
+| `x32_snapshot/snapshots/2026-12-16/` | Original baseline: scene, desk backup, routing preset, JSON dump, routing report |
 | `x32_snapshot/x32_changes_log.md` | Changes made to the live console |
 | `x32_snapshot/x32_card_routing_log.md` | Detailed log for the card routing change |
+
+## Snapshots
+
+`x32_snapshot.py` writes each run into `x32_snapshot/snapshots/<YYYY-MM-DD>/`
+in UTC. If that date folder already exists, the run uses
+`<YYYY-MM-DD>_<HHMMSS>` so earlier snapshots are kept. Every folder holds the
+same five files: `x32_current_settings.scn`, `x32_desk_backup.dsk`,
+`x32_routing.rou`, `x32_full_dump.json`, and `x32_routing_report.md`.
+
+The `2026-12-16` folder is the original baseline capture, taken before the
+card routing and channel 26 name changes.
 
 ## Usage
 
@@ -48,6 +55,12 @@ Set the card output bank to all 32 local inputs, or preview the change:
 ```sh
 uv run x32_snapshot/x32_set_card_routing.py
 uv run x32_snapshot/x32_set_card_routing.py --dry-run
+```
+
+Take a fresh full snapshot into a dated folder:
+
+```sh
+uv run x32_snapshot/x32_snapshot.py
 ```
 
 `X32_HOST` and `X32_PORT` override the default `10.1.10.81:10023`.

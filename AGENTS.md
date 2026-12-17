@@ -12,6 +12,7 @@ rehearsal, so change it only when the user asks for that change.
 - State when this repo was captured: show `MyShow`, scene `008` (`jeremy`)
 - Changes applied by this repo: `/config/routing/CARD` is
   `AN1-8 AN9-16 AN17-24 AN25-32`, and channel 26 is named `jemo`
+- Original baseline snapshot: `x32_snapshot/snapshots/2026-12-16/`
 
 ## Safety
 
@@ -22,7 +23,8 @@ rehearsal, so change it only when the user asks for that change.
 - Record every change in `x32_snapshot/x32_changes_log.md` with before and
   after values.
 - Do not run `x32_snapshot.py` unless the user asks for a fresh snapshot.
-  It overwrites the original baseline files in `x32_snapshot/` in place.
+  Each run writes a new dated folder under `x32_snapshot/snapshots/` in UTC
+  and never overwrites an earlier snapshot.
 - Do not load a scene, show, or backup file over the live console unless the
   user asks for a restore. Loading a `.scn` overwrites live state.
 
@@ -61,6 +63,7 @@ Unofficial X32/M32 OSC Remote Protocol.
 - `uv run x32_snapshot/x32_set_card_routing.py [--dry-run]` sets the X-USB
   card output bank to all 32 local inputs by default.
 - `uv run x32_snapshot/x32_snapshot.py` takes a full read-only snapshot and
-  overwrites the files in `x32_snapshot/`.
-- `x32_snapshot/x32_full_dump.json` lists all 2178 node paths from the
-  original snapshot for finding the node to read.
+  writes the files to `x32_snapshot/snapshots/<YYYY-MM-DD>/` in UTC, with a
+  `_HHMMSS` suffix when that date folder already exists.
+- `x32_snapshot/snapshots/2026-12-16/x32_full_dump.json` lists all 2178 node
+  paths from the original snapshot for finding the node to read.
